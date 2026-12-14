@@ -1,15 +1,14 @@
 using Contracts;
-using Meilisearch;
-using SearchService.Models;
+using SearchService.Services;
 
 namespace SearchService.Handlers;
 
 public class AuctionFinishedHandler
 {
-    public async Task Handle(AuctionFinished message, MeilisearchClient client)
+    public async Task Handle(AuctionFinished message, ISearchIndexStore store)
     {
-        var auction = await client.Index("items").GetDocumentAsync<Item>(message.AuctionId)
-            ?? throw new InvalidOperationException("Could not find auction");
+        var auction = await store.GetByIdAsync(message.AuctionId);
+        if (auction == null) return;
 
         if (message.ItemSold)
         {
@@ -17,8 +16,11 @@ public class AuctionFinishedHandler
             auction.SoldAmount = message.Amount;
         }
 
-        auction.Status = "Finished";
+        auction.Status = message.ItemSold && (auction.SoldAmount ?? 0) >= auction.ReservePrice
+            ? "Finished"
+            : "ReserveNotMet";
+        auction.UpdatedAt = DateTime.UtcNow;
 
-        await client.Index("items").UpdateDocumentsAsync([auction]);
+        await store.UpsertAsync([auction]);
     }
 }

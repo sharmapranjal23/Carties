@@ -1,12 +1,13 @@
 using System.Globalization;
+using System.Security.Claims;
 using Duende.IdentityServer;
 using IdentityService.Data;
 using IdentityService.Models;
 using IdentityService.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Serilog.Filters;
 
@@ -16,8 +17,6 @@ internal static class HostingExtensions
 {
     public static WebApplicationBuilder ConfigureLogging(this WebApplicationBuilder builder)
     {
-        // Write most logs to the console but diagnostic data to a file.
-        // See https://duende.link/diagnostics
         _ = builder.Services.AddSerilog(lc =>
         {
             _ = lc.WriteTo.Logger(consoleLogger =>
@@ -38,7 +37,7 @@ internal static class HostingExtensions
                 {
                     _ = fileLogger
                         .WriteTo.File("./diagnostics/diagnostic.log", rollingInterval: RollingInterval.Day,
-                            fileSizeLimitBytes: 1024 * 1024 * 10, // 10 MB
+                            fileSizeLimitBytes: 1024 * 1024 * 10,
                             rollOnFileSizeLimit: true,
                             outputTemplate:
                             "[{Timestamp:HH:mm:ss} {Level}] {SourceContext}{NewLine}{Message:lj}{NewLine}{Exception}{NewLine}",
@@ -54,9 +53,31 @@ internal static class HostingExtensions
     public static WebApplication ConfigureServices(this WebApplicationBuilder builder)
     {
         _ = builder.Services.AddRazorPages();
+        _ = builder.Services.AddControllers();
+        _ = builder.Services.AddHealthChecks();
+
+        var dbProvider = builder.Configuration["DatabaseProvider"] ?? "Postgres";
+        var connString = builder.Configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("DefaultConnection is missing");
+
+        if (string.Equals(dbProvider, "Sqlite", StringComparison.OrdinalIgnoreCase))
+        {
+            var dbFile = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connString).DataSource;
+            var dbDir = Path.GetDirectoryName(Path.GetFullPath(dbFile, builder.Environment.ContentRootPath));
+            if (!string.IsNullOrEmpty(dbDir)) Directory.CreateDirectory(dbDir);
+        }
 
         _ = builder.Services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+        {
+            if (string.Equals(dbProvider, "Sqlite", StringComparison.OrdinalIgnoreCase))
+            {
+                options.UseSqlite(connString);
+            }
+            else
+            {
+                options.UseNpgsql(connString);
+            }
+        });
 
         _ = builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
@@ -71,10 +92,9 @@ internal static class HostingExtensions
                 options.Events.RaiseSuccessEvents = true;
                 options.IssuerUri = builder.Configuration["IdentityServer:IssuerUri"];
 
-                // Use a large chunk size for diagnostic data in development where it will be redirected to a local file.
                 if (builder.Environment.IsDevelopment())
                 {
-                    options.Diagnostics.ChunkSize = 1024 * 1024 * 10; // 10 MB
+                    options.Diagnostics.ChunkSize = 1024 * 1024 * 10;
                 }
             })
             .AddInMemoryIdentityResources(Config.IdentityResources)
@@ -89,12 +109,19 @@ internal static class HostingExtensions
             options.Cookie.SameSite = SameSiteMode.Lax;
         });
 
-        _ = builder.Services.AddAuthentication();
+        var issuerUri = builder.Configuration["IdentityServer:IssuerUri"] ?? "http://localhost:5001";
+        _ = builder.Services.AddAuthentication()
+            .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                options.Authority = builder.Configuration["IdentityServiceUrl"] ?? issuerUri;
+                options.RequireHttpsMetadata = false;
+                options.TokenValidationParameters.ValidateAudience = false;
+                options.TokenValidationParameters.NameClaimType = "username";
+                options.TokenValidationParameters.RoleClaimType = ClaimTypes.Role;
+            });
 
-        // add `.PersistKeysTo…()` and `.ProtectKeysWith…()` calls
-        // see more at https://docs.duendesoftware.com/general/data-protection
         _ = builder.Services.AddDataProtection()
-            .SetApplicationName("IdentityServer");
+            .SetApplicationName("ApexBidIdentity");
 
         return builder.Build();
     }
@@ -113,8 +140,9 @@ internal static class HostingExtensions
         _ = app.UseIdentityServer();
         _ = app.UseAuthorization();
 
-        _ = app.MapRazorPages()
-            .RequireAuthorization();
+        _ = app.MapHealthChecks("/health").AllowAnonymous();
+        _ = app.MapControllers();
+        _ = app.MapRazorPages().RequireAuthorization();
 
         return app;
     }

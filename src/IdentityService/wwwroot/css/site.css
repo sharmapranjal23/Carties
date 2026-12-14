@@ -1,39 +1,151 @@
-﻿.welcome-page .logo {
-  width: 64px;
+:root {
+    --apex-bg: #09090b;
+    --apex-surface: #121316;
+    --apex-border: #27272a;
+    --apex-text: #f4f4f5;
+    --apex-muted: #a1a1aa;
+    --apex-lime: #c6ff00;
 }
 
-.icon-banner {
-  width: 32px;
+body.apex-body {
+    background: radial-gradient(circle at top right, rgba(198, 255, 0, 0.06), transparent 40%), var(--apex-bg);
+    color: var(--apex-text);
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
 }
 
-.body-container {
-  margin-top: 60px;
-  padding-bottom: 40px;
+.apex-nav {
+    background: rgba(9, 9, 11, 0.9);
+    border-bottom: 1px solid var(--apex-border);
+    backdrop-filter: blur(12px);
 }
 
-.welcome-page li {
-  list-style: none;
-  padding: 4px;
+.apex-logo-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    background: var(--apex-lime);
+    color: #09090b;
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: -0.04em;
 }
 
-.logged-out-page iframe {
-  display: none;
-  width: 0;
-  height: 0;
+.apex-brand-text {
+    color: #ffffff;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    font-size: 1.05rem;
 }
 
-.grants-page .card {
-  margin-top: 20px;
-  border-bottom: 1px solid lightgray;
+.apex-accent {
+    color: var(--apex-lime);
 }
-.grants-page .card .card-title {
-  font-size: 120%;
-  font-weight: bold;
+
+.apex-tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    color: var(--apex-muted);
+    border: 1px solid var(--apex-border);
+    padding: 2px 8px;
 }
-.grants-page .card .card-title img {
-  width: 100px;
-  height: 100px;
+
+.apex-card {
+    background: var(--apex-surface);
+    border: 1px solid var(--apex-border);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
 }
-.grants-page .card label {
-  font-weight: bold;
+
+.apex-kicker {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--apex-lime);
+    font-weight: 600;
+}
+
+.apex-title {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+}
+
+.apex-subtitle {
+    color: var(--apex-muted);
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
+
+.apex-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--apex-muted);
+    margin-bottom: 0.4rem;
+}
+
+.apex-input {
+    background: #09090b !important;
+    border: 1px solid var(--apex-border) !important;
+    color: #ffffff !important;
+    border-radius: 2px !important;
+    padding: 0.65rem 0.85rem;
+}
+
+.apex-input:focus {
+    border-color: var(--apex-lime) !important;
+    box-shadow: 0 0 0 1px rgba(198, 255, 0, 0.35) !important;
+}
+
+.apex-btn-primary {
+    background: var(--apex-lime);
+    color: #09090b;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.82rem;
+    border-radius: 2px;
+    padding: 0.75rem 1.25rem;
+    border: none;
+}
+
+.apex-btn-primary:hover {
+    background: #d8ff4d;
+    color: #09090b;
+}
+
+.apex-btn-secondary {
+    background: transparent;
+    color: var(--apex-muted);
+    border: 1px solid var(--apex-border);
+    border-radius: 2px;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.apex-btn-secondary:hover {
+    border-color: #52525b;
+    color: #ffffff;
+}
+
+.apex-link {
+    color: var(--apex-lime);
+    text-decoration: none;
+}
+
+.apex-link:hover {
+    color: #d8ff4d;
+    text-decoration: underline;
+}
+
+.apex-demo-box {
+    background: #09090b;
+    border: 1px solid var(--apex-border);
+}
+
+.apex-demo-box code {
+    color: var(--apex-lime);
 }

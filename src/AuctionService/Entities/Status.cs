@@ -4,5 +4,7 @@ public enum Status
 {
     Live,
     Finished,
-    ReserveNotMet
+    ReserveNotMet,
+    Upcoming,
+    Paused
 }

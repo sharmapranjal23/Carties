@@ -483,3 +483,10 @@ $RECYCLE.BIN/
 
 */dev-certs
 k8s/config/app-secrets.yml
+
+# APEXBID local runtime artifacts
+local-data/
+logs/
+.apexbid-pids.json
+src/*/wwwroot/uploads/
+frontend/web-app/.env.local

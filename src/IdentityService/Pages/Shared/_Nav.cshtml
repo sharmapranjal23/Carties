@@ -9,27 +9,26 @@
 }
 
 <div class="nav-page">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-
-        <a href="~/" class="navbar-brand">
-            <img src="~/duende-logo.svg" class="icon-banner">
-            Duende IdentityServer
+    <nav class="navbar navbar-expand-lg apex-nav px-4 py-3">
+        <a href="http://localhost:3000" class="navbar-brand d-flex align-items-center gap-2 text-decoration-none">
+            <span class="apex-logo-mark">A</span>
+            <span class="apex-brand-text">APEX<span class="apex-accent">BID</span></span>
+            <span class="apex-tag ms-2 d-none d-md-inline">IDENTITY</span>
         </a>
 
         @if (!string.IsNullOrWhiteSpace(name))
         {
-            <ul class="navbar-nav me-auto">
+            <ul class="navbar-nav ms-auto">
                 <li class="nav-item dropdown">
-                    <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
+                    <a href="#" class="nav-link dropdown-toggle text-light" data-bs-toggle="dropdown">
                         @name <b class="caret"></b>
                     </a>
 
-                    <div class="dropdown-menu">
+                    <div class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
                         <a class="dropdown-item" asp-page="/Account/Logout/Index">Logout</a>
                     </div>
                 </li>
             </ul>
         }
-
     </nav>
 </div>

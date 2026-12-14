@@ -1,12 +1,12 @@
 using Contracts;
-using Meilisearch;
+using SearchService.Services;
 
 namespace SearchService.Handlers;
 
 public class AuctionDeletedHandler
 {
-    public async Task Handle(AuctionDeleted message, MeilisearchClient client)
+    public async Task Handle(AuctionDeleted message, ISearchIndexStore store)
     {
-        await client.Index("items").DeleteOneDocumentAsync(message.Id);
+        await store.DeleteAsync(message.Id);
     }
 }

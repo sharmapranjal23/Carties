@@ -1,31 +1,44 @@
-'use client';
+"use client";
 
-import Image from "next/image";
-import {useState} from "react";
-import {clsx} from "clsx";
+import { useState } from "react";
+import { CarFront } from "lucide-react";
 
 type Props = {
-    imageUrl: string;
-    thumbnail?: boolean;
-}
+  imageUrl: string;
+  alt?: string;
+  className?: string;
+};
 
-export default function CarImage({ imageUrl, thumbnail = true }: Props) {
-    const [isLoading, setIsLoading] = useState(true);
-    
+export default function CarImage({ imageUrl, alt = "Vehicle photograph", className = "" }: Props) {
+  const [loaded, setLoaded] = useState(false);
+  const [errored, setErrored] = useState(false);
+
+  if (errored || !imageUrl) {
     return (
-        <Image
-            src={imageUrl}
-            alt='Image of car'
-            height={thumbnail ? 400 : 1200}
-            width={thumbnail ? 400 : 1200}
-            className={clsx('object-cover duration-700 ease-in-out aspect-16/10 border-b border-muted-foreground/20', {
-                'opacity-0 scale-105': isLoading,
-                'opacity-100 scale-100': !isLoading,
-                'rounded-xl': !thumbnail
-            })}
-            priority
-            sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
-            onLoad={() => setIsLoading(false)}
-        />
+      <div
+        className={`w-full aspect-16/10 bg-[#14151a] flex flex-col items-center justify-center text-zinc-500 border-b border-zinc-800 ${className}`}
+      >
+        <CarFront className="w-10 h-10 mb-2 text-zinc-600" />
+        <span className="text-[11px] uppercase tracking-[0.16em]">Image Unavailable</span>
+      </div>
     );
+  }
+
+  return (
+    <div className={`relative w-full aspect-16/10 overflow-hidden bg-[#14151a] ${className}`}>
+      <img
+        src={imageUrl}
+        alt={alt}
+        loading="lazy"
+        onLoad={() => setLoaded(true)}
+        onError={() => setErrored(true)}
+        className={`h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-[1.03] ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      {!loaded && (
+        <div className="absolute inset-0 bg-zinc-900 animate-pulse" />
+      )}
+    </div>
+  );
 }

@@ -1,78 +1,63 @@
-using Meilisearch;
-using SearchService.Models;
+using SearchService.Services;
 
 namespace SearchService.Endpoints;
 
 public static class SearchEndpoints
 {
-    public static async Task<IResult> GetAuctionById(MeilisearchClient client, string id)
+    public static async Task<IResult> GetAuctionById(ISearchIndexStore store, string id)
     {
-        try
-        {
-            var result = await client.Index("items").GetDocumentAsync<Item>(id);
-            
-            return Results.Ok(result);
-        }
-        catch (MeilisearchApiError e) when (e.Code == "document_not_found")
-        {
-            return Results.NotFound();
-        }
+        var result = await store.GetByIdAsync(id);
+        return result == null ? Results.NotFound() : Results.Ok(result);
     }
-    
+
     public static async Task<IResult> GetSearchResults(
-        MeilisearchClient client, 
+        ISearchIndexStore store,
         string? searchTerm,
         string? seller,
         string? winner,
         string? orderBy,
         string? filterBy,
+        string? make,
+        string? model,
+        int? minPrice,
+        int? maxPrice,
+        int? minYear,
+        int? maxYear,
+        string? fuelType,
+        string? transmission,
+        string? city,
+        int? maxMileage,
+        string? bodyType,
         int pageNumber = 1,
-        int pageSize = 10
-        )
+        int pageSize = 12)
     {
-        var filters = new List<string>();
-        if (!string.IsNullOrEmpty(seller))
-            filters.Add($"seller={seller}");
-        if (!string.IsNullOrEmpty(winner))
-            filters.Add($"winner={winner}");
-        if (!string.IsNullOrEmpty(filterBy))
-        {
-            var now =  DateTime.UtcNow;
-            var dateFilter = filterBy switch
-            {
-                "live" => $"auctionEnd > \"{now:o}\"",
-                "finished" => $"auctionEnd < \"{now:o}\"",
-                "endingSoon" => $"auctionEnd > \"{now:o}\" AND auctionEnd < \"{now.AddHours(6):o}\"",
-                _ => null
-            };
-            if (dateFilter != null)
-                filters.Add(dateFilter);
-        }
+        var req = new SearchFilterRequest(
+            searchTerm,
+            seller,
+            winner,
+            orderBy,
+            filterBy,
+            make,
+            model,
+            minPrice,
+            maxPrice,
+            minYear,
+            maxYear,
+            fuelType,
+            transmission,
+            city,
+            maxMileage,
+            bodyType,
+            pageNumber,
+            pageSize);
 
-        List<string>? sort = orderBy switch
-        {
-            "make" => ["make:asc", "model:asc"],
-            "new" => ["createdAt:desc"],
-            "endingSoon" => ["auctionEnd:asc"],
-            _ => null
-        };
-        
-        var query = new SearchQuery
-        {
-            Page = pageNumber < 1 ? 1 : pageNumber,
-            HitsPerPage = pageSize > 50 ? 50 : pageSize,
-            Filter = filters.Count > 0 ? string.Join(" AND ", filters) : null,
-            Sort = sort,
-        };
-    
-        var result = (PaginatedSearchResult<Item>)await client.Index("items")
-            .SearchAsync<Item>(searchTerm ?? string.Empty, query);
-    
+        var res = await store.SearchAsync(req);
+
         return Results.Ok(new
         {
-            results = result.Hits,
-            pageCount = result.TotalPages,
-            totalCount = result.TotalHits
+            results = res.Results,
+            pageCount = res.PageCount,
+            totalCount = res.TotalCount
         });
     }
 }

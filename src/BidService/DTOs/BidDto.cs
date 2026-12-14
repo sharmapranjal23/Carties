@@ -8,4 +8,6 @@ public class BidDto
     public DateTime BidTime { get; set; }
     public int Amount { get; set; }
     public required string BidStatus { get; set; }
+    public bool IsProxyBid { get; set; }
+    public string? SuspiciousReason { get; set; }
 }

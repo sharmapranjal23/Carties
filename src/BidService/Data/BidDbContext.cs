@@ -1,16 +1,25 @@
 using System.Data;
-using System.Data.Common;
+using Microsoft.Data.Sqlite;
 using Npgsql;
 
 namespace BidService.Data;
 
-public class BidDbContext
+public class BidDbContext(IConfiguration config)
 {
-    public BidDbContext(IConfiguration configuration)
+    private readonly string _connString = config.GetConnectionString("BidDbConnection")
+        ?? throw new InvalidOperationException("BidDbConnection is missing");
+    private readonly string _provider = config["DatabaseProvider"] ?? "Postgres";
+
+    public bool IsSqlite => string.Equals(_provider, "Sqlite", StringComparison.OrdinalIgnoreCase);
+
+    public IDbConnection CreateConnection()
     {
-        var connectionString = configuration.GetConnectionString("BidDbConnection");
-        DbConnection = new NpgsqlConnection(connectionString);
+        IDbConnection conn = IsSqlite
+            ? new SqliteConnection(_connString)
+            : new NpgsqlConnection(_connString);
+        conn.Open();
+        return conn;
     }
-    
-    public IDbConnection DbConnection { get; }
+
+    public IDbConnection DbConnection => CreateConnection();
 }

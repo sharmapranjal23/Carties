@@ -14,8 +14,8 @@ public class Index(UserManager<ApplicationUser> userManager, IConfiguration conf
 {
     [BindProperty] public InputModel Input { get; set; } = null!;
     [BindProperty] public bool RegisterSuccess { get; set; }
-    
-    public string ClientAppUrl => config["ClientAppUrl"]!;
+
+    public string ClientAppUrl => config["ClientAppUrl"] ?? "http://localhost:3000";
 
     public IActionResult OnGet(string? returnUrl)
     {
@@ -29,7 +29,7 @@ public class Index(UserManager<ApplicationUser> userManager, IConfiguration conf
 
     public async Task<IActionResult> OnPost()
     {
-        if (Input.Button != "register") return Redirect("~/");
+        if (Input.Button != "register") return Redirect(ClientAppUrl);
 
         if (!ModelState.IsValid) return Page();
 
@@ -37,19 +37,26 @@ public class Index(UserManager<ApplicationUser> userManager, IConfiguration conf
         {
             UserName = Input.Username,
             Email = Input.Email,
+            FullName = Input.FullName,
+            City = "Mumbai",
             EmailConfirmed = true,
         };
 
         var result = await userManager.CreateAsync(user, Input.Password!);
 
-        if (result.Succeeded)
+        if (!result.Succeeded)
         {
-            await userManager.AddClaimsAsync(user, 
-                [new Claim(JwtClaimTypes.Name, Input.FullName!)]);
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+            return Page();
         }
 
-        RegisterSuccess = true;
+        await userManager.AddClaimsAsync(user, [new Claim(JwtClaimTypes.Name, Input.FullName ?? Input.Username!)]);
+        await userManager.AddToRolesAsync(user, ["Buyer", "Seller"]);
 
+        RegisterSuccess = true;
         return Page();
     }
 }

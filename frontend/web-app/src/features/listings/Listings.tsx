@@ -1,18 +1,25 @@
 import AuctionCard from "@/features/listings/AuctionCard";
-import {Auction} from "@/lib/types";
+import { Auction } from "@/lib/types";
 
 type Props = {
-    auctions: Auction[];
-}
+  auctions: Auction[];
+  watchlistIds?: string[];
+  isLoggedIn?: boolean;
+};
 
-export default async function Listings({auctions}: Props) {
+export default function Listings({ auctions, watchlistIds = [], isLoggedIn = false }: Props) {
+  const watchedSet = new Set(watchlistIds);
 
-    
-    return (
-        <div className='grid grid-cols-4 gap-6'>
-            {auctions.map(auction => (
-                <AuctionCard auction={auction} key={auction.id} />
-            ))}
-        </div>
-    );
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      {auctions.map((auction) => (
+        <AuctionCard
+          auction={auction}
+          key={auction.id}
+          watched={watchedSet.has(auction.id)}
+          isLoggedIn={isLoggedIn}
+        />
+      ))}
+    </div>
+  );
 }

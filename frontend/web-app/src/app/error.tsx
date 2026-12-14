@@ -1,48 +1,40 @@
-'use client'
+"use client";
 
-import { useEffect } from 'react'
-import {Card, CardContent, CardFooter, CardHeader} from "@/components/ui/card";
-import {Bug} from "lucide-react";
-import {Button} from "@/components/ui/button";
+import { useEffect } from "react";
+import { AlertTriangle, RotateCcw } from "lucide-react";
 
 export default function ErrorPage({
-      error,
-      retry,
-  }: {
-    error: Error & { digest?: string }
-    retry: () => void
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset?: () => void;
 }) {
-    useEffect(() => {
-        // Log the error to an error reporting service
-        console.error(error)
-    }, [error])
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
 
-    return (
-        <Card className='flex flex-col items-center justify-center gap-3 w-2/3 mx-auto my-auto py-10'>
-            <CardHeader className='flex items-center justify-center'>
-                <div className='flex flex-col items-center gap-2'>
-                    <Bug className='h-32 w-32' />
-                    <h2 className='text-3xl font-semibold text-destructive whitespace-nowrap'>
-                        Server error!
-                    </h2>
-                </div>
-            </CardHeader>
-            <CardContent>
-                <div className='flex justify-center text-muted-foreground text-xl'>
-                    {process.env.NODE_ENV === 'development' 
-                        ? error.message : 'An unexpected error occurred.'}
-                </div>
-            </CardContent>
-            <CardFooter>
-                <Button
-                    onClick={
-                        () => retry()
-                    }
-                >
-                    Try again
-                </Button>
-            </CardFooter>
-            
-        </Card>
-    )
+  return (
+    <div className="flex-1 flex items-center justify-center px-4 py-20">
+      <div className="max-w-lg w-full bg-[#121316] border border-zinc-800 p-8 rounded-[2px] text-center space-y-4">
+        <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
+        <h2 className="font-display text-2xl font-bold text-white">Service Unavailable</h2>
+        <p className="text-xs text-zinc-400">
+          {process.env.NODE_ENV === "development"
+            ? error.message
+            : "An unexpected error occurred while contacting APEXBID services."}
+        </p>
+        {reset && (
+          <button
+            type="button"
+            onClick={() => reset()}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#C6FF00] text-[#09090B] text-xs font-bold uppercase tracking-wider rounded-[2px]"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Retry
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }

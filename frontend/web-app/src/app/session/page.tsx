@@ -1,6 +1,5 @@
 import {getCurrentUser} from "@/lib/auth";
 import {Card, CardContent, CardFooter, CardHeader} from "@/components/ui/card";
-import {Button} from "@/components/ui/button";
 import AuthTestButton from "@/features/session/AuthTestButton";
 
 export default async function SessionPage() {

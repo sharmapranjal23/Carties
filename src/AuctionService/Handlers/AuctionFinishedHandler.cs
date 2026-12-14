@@ -8,8 +8,8 @@ public class AuctionFinishedHandler
 {
     public async Task Handle(AuctionFinished message, AuctionDbContext dbContext)
     {
-        var auction = await dbContext.Auctions.FindAsync(message.AuctionId)
-            ??  throw new InvalidOperationException("Auction not found");
+        var auction = await dbContext.Auctions.FindAsync(message.AuctionId);
+        if (auction == null) return;
 
         if (message.ItemSold)
         {
@@ -17,10 +17,11 @@ public class AuctionFinishedHandler
             auction.SoldAmount = message.Amount;
         }
 
-        auction.Status = auction.SoldAmount > auction.ReservePrice
+        auction.Status = message.ItemSold && (auction.SoldAmount ?? 0) >= auction.ReservePrice
             ? Status.Finished
             : Status.ReserveNotMet;
-        
+        auction.UpdatedAt = DateTime.UtcNow;
+
         await dbContext.SaveChangesAsync();
     }
 }

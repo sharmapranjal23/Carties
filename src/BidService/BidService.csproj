@@ -18,6 +18,7 @@
     <ItemGroup>
       <PackageReference Include="Dapper" Version="2.1.79" />
       <PackageReference Include="dbup-postgresql" Version="7.0.1" />
+      <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
       <PackageReference Include="Google.Protobuf" Version="3.35.1" />
       <PackageReference Include="Grpc.Net.Client" Version="2.83.0" />
       <PackageReference Include="Grpc.Tools" Version="2.83.0">
@@ -26,7 +27,9 @@
       </PackageReference>
       <PackageReference Include="Mapster" Version="10.0.11" />
       <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.10" />
+      <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.10" />
       <PackageReference Include="Npgsql" Version="10.0.3" />
+      <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
       <PackageReference Include="WolverineFx.Postgresql" Version="6.25.3" />
       <PackageReference Include="WolverineFx.RabbitMQ" Version="6.25.2" />
       <PackageReference Include="WolverineFx.RuntimeCompilation" Version="6.25.2" />

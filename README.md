@@ -1,58 +1,45 @@
-# Carsties — Microservices Udemy Course Repository (2026 version)
+# APEXBID — Intelligence Meets Automotive Excellence
 
-This is the repo for the remastered version of the Udemy course, released September 2026.
+> **Attribution:** APEXBID is built upon the open-source [Carsties](https://github.com/TryCatchLearn/carsties) `.NET` & `Next.js` microservices auction architecture by TryCatchLearn (Udemy course repository). All original attribution is preserved alongside our full-stack luxury automotive marketplace transformation.
 
-- Previous (2025) version: [carsties-2025](https://github.com/TryCatchLearn/carsties-2025)
-- 2024 version: [carsties-2024](https://github.com/TryCatchLearn/carsties-2024)
-- 2023 version: [carsties-2023](https://github.com/TryCatchLearn/Carsties)
+---
 
-You can see how this app was made by taking the [Udemy course](https://www.udemy.com/course/build-a-microservices-app-with-dotnet-and-nextjs-from-scratch/?couponCode=NEWCOURSEPROM).
+## Quick Start (Zero-Docker Windows LocalDev — Optimized for 8 GB RAM)
 
-## Running the app locally
+```powershell
+# 1. Start all 6 .NET microservices + Next.js frontend
+.\START.ps1
 
-1. Clone the repo onto your machine, in a user folder:
+# 2. Stop all services cleanly
+.\STOP.ps1
+```
 
-    ```
-    git clone https://github.com/TryCatchLearn/carsties.git
-    ```
+## Service URLs
 
-2. Change into the project directory:
+| Service / Portal | URL |
+|---|---|
+| **APEXBID Web Marketplace** | `http://localhost:3000` |
+| **Inventory Explorer** | `http://localhost:3000/explore` |
+| **Collector Dashboard** | `http://localhost:3000/dashboard` |
+| **Seller Consignment Wizard** | `http://localhost:3000/listings/create` |
+| **Admin Control Room** | `http://localhost:3000/admin` |
+| **API Gateway (YARP)** | `http://localhost:6001` |
+| **AuctionService Swagger / OpenAPI** | `http://localhost:7001/swagger` |
+| **IdentityService (OIDC)** | `http://localhost:5001` |
 
-    ```
-    cd carsties
-    ```
+## Demo Accounts
 
-3. Ensure Docker Desktop is installed. If not, download it and follow the install instructions for your OS [here](https://docs.docker.com/desktop/).
+| Role | Username | Password |
+|---|---|---|
+| **Admin** (`Vikram Malhotra`, Mumbai) | `admin` | `Admin@123!` |
+| **Seller / Buyer** (`Ananya Sharma`, Bengaluru) | `alice` | `Pass123$` |
+| **Seller / Buyer** (`Rohan Kapoor`, New Delhi) | `bob` | `Pass123$` |
+| **Buyer** (`Arjun Mehta`, Pune) | `buyer1` | `Pass123$` |
 
-4. Build the services locally (this may take several minutes):
+## Key Capabilities
 
-    ```
-    docker compose build
-    ```
-
-5. Once the build completes, start the services:
-
-    ```
-    docker compose up -d
-    ```
-
-6. To run the app over HTTPS, install `mkcert` from [here](https://github.com/FiloSottile/mkcert). Then install the local Certificate Authority:
-
-    ```
-    mkcert -install
-    ```
-
-7. Generate a certificate and key to replace the ones used in the course. Create a new folder in the local-deploy folder called `devcerts` and then change into the `devcerts` directory and run:
-
-    ```
-    cd devcerts
-    mkcert -key-file carsties.test.key -cert-file carsties.test.crt app.carsties.test api.carsties.test id.carsties.test
-    ```
-
-8. Add an entry to your hosts file so you can reach the app by domain name (see [this guide](https://www.hostinger.com/tutorials/how-to-edit-hosts-file) if needed):
-
-    ```
-    127.0.0.1 id.carsties.test app.carsties.test api.carsties.test
-    ```
-
-9. You should now be able to browse to the app at https://app.carsties.test
+- **6-Microservice .NET 10 Architecture:** `IdentityService`, `AuctionService` (REST + gRPC), `BidService` (Dapper + atomic concurrency), `SearchService` (Meilisearch + SQLite fallback), `NotificationService` (SignalR + persistent alerts/emails), and `GatewayService` (YARP + rate limiting + security headers).
+- **Dual-Mode Infrastructure:** Runs via Docker Compose (`PostgreSQL 18`, `RabbitMQ 4`, `Meilisearch`, `Redis`) **or** natively on an 8 GB RAM laptop via `LocalDev` (`SQLite` + HTTP Event Relay).
+- **Indian Automotive Localization:** INR (`₹`) Lakh/Crore formatting, kilometers, Indian cities, RTO registration format, IST timestamps, and 32 seeded demonstration vehicles.
+- **Advanced Bidding Engine:** Transactional per-auction locking, idempotency keys, dynamic minimum increments, anti-sniping 120s extensions, automatic proxy bidding, and suspicious bid flagging.
+- **AI & Payments:** Rule-based/comparable Price Estimator, Gemini/Local Inventory Automotive Concierge, Smart Recommendations, Bid Insights, and Razorpay Test-Mode / Local Sandbox deposits & GST invoices.

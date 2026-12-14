@@ -58,7 +58,7 @@ export function AppPagination({page, pageSize, totalCount}: Props) {
 
     return (
         <Pagination
-            className='fixed flex items-center justify-between px-10 max-w-none inset-x-0 bottom-0 z-50 w-full border-t border-border/70 bg-background/70 py-2 backdrop-blur-2xl'>
+            className='mt-8 flex flex-wrap items-center justify-between gap-4 px-4 max-w-none w-full border border-zinc-800 bg-[#121316] py-3 rounded-[2px]'>
             <div className='text-sm text-muted-foreground'>
                 {firstResult} - {lastResult} of {totalCount} results
             </div>

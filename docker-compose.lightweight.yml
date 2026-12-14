@@ -1,0 +1,93 @@
+# Lightweight Docker Compose Profile for 8GB RAM Laptops
+# Runs all 6 .NET microservices + Next.js with SQLite + HTTP Relay (skips Postgres/RabbitMQ/Meilisearch/Redis)
+services:
+  identity-svc:
+    build:
+      context: .
+      dockerfile: src/IdentityService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=LocalDev
+      - ASPNETCORE_URLS=http://+:80
+      - ClientAppUrl=http://localhost:3000
+    ports: ["5001:80"]
+    volumes: ["apexbid_local_data:/app/data"]
+    mem_limit: 256m
+  auction-svc:
+    build:
+      context: .
+      dockerfile: src/AuctionService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=LocalDev
+      - Kestrel__Endpoints__Http__Url=http://+:80
+      - Kestrel__Endpoints__gRPC__Url=http://+:81
+      - Kestrel__Endpoints__gRPC__Protocols=Http2
+      - IdentityServiceUrl=http://identity-svc
+      - ServiceUrls__BidService=http://bid-svc
+      - ServiceUrls__SearchService=http://search-svc
+      - ServiceUrls__NotificationService=http://notify-svc
+    ports: ["7001:80", "7777:81"]
+    volumes: ["apexbid_local_data:/app/data"]
+    mem_limit: 320m
+  bid-svc:
+    build:
+      context: .
+      dockerfile: src/BidService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=LocalDev
+      - ASPNETCORE_URLS=http://+:80
+      - IdentityServiceUrl=http://identity-svc
+      - GrpcAuctionServiceUrl=http://auction-svc:81
+      - ServiceUrls__AuctionService=http://auction-svc
+      - ServiceUrls__SearchService=http://search-svc
+      - ServiceUrls__NotificationService=http://notify-svc
+    ports: ["7003:80"]
+    volumes: ["apexbid_local_data:/app/data"]
+    mem_limit: 256m
+  search-svc:
+    build:
+      context: .
+      dockerfile: src/SearchService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=LocalDev
+      - ASPNETCORE_URLS=http://+:80
+      - AuctionSvcUrl=http://auction-svc
+    ports: ["7002:80"]
+    volumes: ["apexbid_local_data:/app/data"]
+    mem_limit: 256m
+  notify-svc:
+    build:
+      context: .
+      dockerfile: src/NotificationService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=LocalDev
+      - ASPNETCORE_URLS=http://+:80
+      - IdentityServiceUrl=http://identity-svc
+    ports: ["7004:80"]
+    volumes: ["apexbid_local_data:/app/data"]
+    mem_limit: 192m
+  gateway-svc:
+    build:
+      context: .
+      dockerfile: src/GatewayService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - IdentityServiceUrl=http://identity-svc
+      - ClientApp=http://localhost:3000
+    ports: ["6001:80"]
+    mem_limit: 192m
+  web-app:
+    build:
+      context: ./frontend/web-app
+      dockerfile: Dockerfile
+    environment:
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:-ApexBidDevSessionSecretChangeInProd2026!}
+      - BETTER_AUTH_URL=http://localhost:3000
+      - BASE_API_URL=http://gateway-svc
+      - NEXT_PUBLIC_BASE_API=http://localhost:6001
+      - NEXT_PUBLIC_ID_URL=http://localhost:5001
+      - ID_URL_INTERNAL=http://identity-svc
+    ports: ["3000:3000"]
+    mem_limit: 384m
+volumes:
+  apexbid_local_data:

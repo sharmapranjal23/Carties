@@ -1,0 +1,275 @@
+# ==============================================================================
+# APEXBID / Carsties — VM Production Docker Compose
+# ==============================================================================
+# Usage on VM:
+#   1. cp .env.vm.example .env
+#   2. Edit .env (set VM_HOST to your VM's public IP or domain, and strong secrets)
+#   3. docker compose -f docker-compose.vm.yml up -d --build
+# ==============================================================================
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ----------------------------------------------------------------------------
+  # Infrastructure (internal network only — not exposed to public internet)
+  # ----------------------------------------------------------------------------
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - apexbid_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+  meilisearch:
+    image: getmeili/meilisearch:latest
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Set MEILI_MASTER_KEY in .env}
+      MEILI_ENV: production
+    volumes:
+      - meilisearch_data:/meili_data
+    networks:
+      - apexbid_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7700/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - apexbid_net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - apexbid_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Backend Microservices
+  # ----------------------------------------------------------------------------
+  identity-svc:
+    build:
+      context: .
+      dockerfile: src/IdentityService/Dockerfile
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - DatabaseProvider=Postgres
+      - ConnectionStrings__DefaultConnection=Server=postgres:5432;User Id=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD};Database=identity
+      - IdentityServer__IssuerUri=${PUBLIC_ID_URL:-http://${VM_HOST:-localhost}:5001}
+      - IdentityServer__ClientSecret=${OIDC_CLIENT_SECRET:?Set OIDC_CLIENT_SECRET in .env}
+      - ClientAppUrl=${PUBLIC_WEB_URL:-http://${VM_HOST:-localhost}:3000}
+    ports:
+      - "${IDENTITY_PORT:-5001}:80"
+    volumes:
+      - id_data:/app/keys
+    networks:
+      - apexbid_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+
+  auction-svc:
+    build:
+      context: .
+      dockerfile: src/AuctionService/Dockerfile
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - DatabaseProvider=Postgres
+      - Messaging__Provider=RabbitMQ
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER:-guest}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
+      - ConnectionStrings__DefaultConnection=Server=postgres:5432;User Id=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD};Database=auctions
+      - IdentityServiceUrl=http://identity-svc
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - Kestrel__Endpoints__Http__Url=http://+:80
+      - Kestrel__Endpoints__gRPC__Url=http://+:81
+      - Kestrel__Endpoints__gRPC__Protocols=Http2
+    networks:
+      - apexbid_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    logging: *default-logging
+
+  search-svc:
+    build:
+      context: .
+      dockerfile: src/SearchService/Dockerfile
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - Search__Provider=Meilisearch
+      - Messaging__Provider=RabbitMQ
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER:-guest}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
+      - AuctionSvcUrl=http://auction-svc
+      - Meilisearch__Url=http://meilisearch:7700
+      - Meilisearch__ApiKey=${MEILI_MASTER_KEY}
+    networks:
+      - apexbid_net
+    depends_on:
+      meilisearch:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    logging: *default-logging
+
+  bid-svc:
+    build:
+      context: .
+      dockerfile: src/BidService/Dockerfile
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - DatabaseProvider=Postgres
+      - Messaging__Provider=RabbitMQ
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER:-guest}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
+      - ConnectionStrings__BidDbConnection=Server=postgres:5432;User Id=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD};Database=bids
+      - IdentityServiceUrl=http://identity-svc
+      - GrpcAuctionServiceUrl=http://auction-svc:81
+    networks:
+      - apexbid_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    logging: *default-logging
+
+  notify-svc:
+    build:
+      context: .
+      dockerfile: src/NotificationService/Dockerfile
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - DatabaseProvider=Postgres
+      - Messaging__Provider=RabbitMQ
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER:-guest}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
+      - ConnectionStrings__NotificationDbConnection=Server=postgres:5432;User Id=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD};Database=notifications
+      - IdentityServiceUrl=http://identity-svc
+    networks:
+      - apexbid_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    logging: *default-logging
+
+  gateway-svc:
+    build:
+      context: .
+      dockerfile: src/GatewayService/Dockerfile
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - IdentityServiceUrl=http://identity-svc
+      - ClientApp=${PUBLIC_WEB_URL:-http://${VM_HOST:-localhost}:3000}
+    ports:
+      - "${GATEWAY_PORT:-6001}:80"
+    networks:
+      - apexbid_net
+    depends_on:
+      - identity-svc
+      - auction-svc
+      - search-svc
+      - bid-svc
+      - notify-svc
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Next.js Frontend
+  # ----------------------------------------------------------------------------
+  web-app:
+    build:
+      context: ./frontend/web-app
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_BASE_API: ${PUBLIC_API_URL:-http://${VM_HOST:-localhost}:6001}
+        NEXT_PUBLIC_ID_URL: ${PUBLIC_ID_URL:-http://${VM_HOST:-localhost}:5001}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      - BETTER_AUTH_URL=${PUBLIC_WEB_URL:-http://${VM_HOST:-localhost}:3000}
+      - BASE_API_URL=http://gateway-svc
+      - NEXT_PUBLIC_BASE_API=${PUBLIC_API_URL:-http://${VM_HOST:-localhost}:6001}
+      - NEXT_PUBLIC_ID_URL=${PUBLIC_ID_URL:-http://${VM_HOST:-localhost}:5001}
+      - ID_URL_INTERNAL=http://identity-svc
+      - OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET}
+    networks:
+      - apexbid_net
+    depends_on:
+      - gateway-svc
+      - identity-svc
+    logging: *default-logging
+
+networks:
+  apexbid_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  meilisearch_data:
+  rabbitmq_data:
+  redis_data:
+  id_data:

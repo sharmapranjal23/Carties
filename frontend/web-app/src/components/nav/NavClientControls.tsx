@@ -7,7 +7,15 @@ import { getUserNotifications, markAllNotificationsRead, markNotificationRead } 
 import { NotificationItem } from "@/lib/types";
 import { formatIstDateTime } from "@/lib/utils";
 
-export function NavClientControls({ isLoggedIn }: { isLoggedIn: boolean }) {
+export function NavClientControls({
+  isLoggedIn,
+  isAdmin = false,
+  idUrl = "http://localhost:5001",
+}: {
+  isLoggedIn: boolean;
+  isAdmin?: boolean;
+  idUrl?: string;
+}) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -166,9 +174,19 @@ export function NavClientControls({ isLoggedIn }: { isLoggedIn: boolean }) {
           <Link href="/dashboard?tab=watchlist" onClick={() => setMobileOpen(false)} className="py-2 border-b border-zinc-800/60">
             Watchlist
           </Link>
-          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="py-2">
+          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="py-2 border-b border-zinc-800/60">
             User Dashboard
           </Link>
+          {isAdmin && (
+            <Link href="/admin" onClick={() => setMobileOpen(false)} className="py-2 border-b border-zinc-800/60 text-[#C6FF00]">
+              Admin Control Room
+            </Link>
+          )}
+          {!isLoggedIn && (
+            <Link href={`${idUrl}/Account/Register`} onClick={() => setMobileOpen(false)} className="py-2 text-[#C6FF00]">
+              Create Account
+            </Link>
+          )}
         </div>
       )}
     </>

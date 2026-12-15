@@ -6,6 +6,7 @@ using IdentityService.Models;
 using IdentityService.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -128,6 +129,14 @@ internal static class HostingExtensions
 
     public static WebApplication ConfigurePipeline(this WebApplication app)
     {
+        var fwdOptions = new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost
+        };
+        fwdOptions.KnownIPNetworks.Clear();
+        fwdOptions.KnownProxies.Clear();
+        _ = app.UseForwardedHeaders(fwdOptions);
+
         _ = app.UseSerilogRequestLogging();
 
         if (app.Environment.IsDevelopment())

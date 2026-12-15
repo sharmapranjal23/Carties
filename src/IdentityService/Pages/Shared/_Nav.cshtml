@@ -1,4 +1,6 @@
 @using Duende.IdentityServer.Extensions
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Config
 @{
 #nullable enable
     string? name = null;
@@ -6,11 +8,15 @@
     {
         name = Context.User?.GetDisplayName();
     }
+
+    var primaryClientUrl = (Config["ClientAppUrl"] ?? "http://localhost:3000")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .FirstOrDefault() ?? "http://localhost:3000";
 }
 
 <div class="nav-page">
     <nav class="navbar navbar-expand-lg apex-nav px-4 py-3">
-        <a href="http://localhost:3000" class="navbar-brand d-flex align-items-center gap-2 text-decoration-none">
+        <a href="@primaryClientUrl" class="navbar-brand d-flex align-items-center gap-2 text-decoration-none">
             <span class="apex-logo-mark">A</span>
             <span class="apex-brand-text">APEX<span class="apex-accent">BID</span></span>
             <span class="apex-tag ms-2 d-none d-md-inline">IDENTITY</span>

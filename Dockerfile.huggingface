@@ -1,0 +1,34 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY src/ src/
+
+RUN dotnet publish src/IdentityService/IdentityService.csproj -c Release -o /app/publish/IdentityService && \
+    dotnet publish src/AuctionService/AuctionService.csproj -c Release -o /app/publish/AuctionService && \
+    dotnet publish src/SearchService/SearchService.csproj -c Release -o /app/publish/SearchService && \
+    dotnet publish src/BidService/BidService.csproj -c Release -o /app/publish/BidService && \
+    dotnet publish src/NotificationService/NotificationService.csproj -c Release -o /app/publish/NotificationService && \
+    dotnet publish src/GatewayService/GatewayService.csproj -c Release -o /app/publish/GatewayService
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends nginx curl && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /app/publish /app/publish
+COPY deploy/huggingface/nginx.conf /etc/nginx/nginx.conf
+COPY deploy/huggingface/entrypoint.sh /app/entrypoint.sh
+
+RUN sed -i 's/\r$//' /app/entrypoint.sh /etc/nginx/nginx.conf && \
+    chmod +x /app/entrypoint.sh && \
+    mkdir -p /app/local-data /app/publish/AuctionService/wwwroot/uploads /tmp/nginx_client /tmp/nginx_proxy /tmp/nginx_fastcgi /tmp/nginx_uwsgi /tmp/nginx_scgi && \
+    (id -u 1000 >/dev/null 2>&1 || useradd -m -u 1000 user) && \
+    chmod -R a+rwX /app /tmp /etc/nginx/nginx.conf
+
+ENV HOME=/home/user
+USER 1000
+EXPOSE 7860
+
+ENTRYPOINT ["/app/entrypoint.sh"]

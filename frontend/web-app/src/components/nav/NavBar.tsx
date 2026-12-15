@@ -41,7 +41,7 @@ export default async function NavBar() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <NavClientControls isLoggedIn={!!user} />
+          <NavClientControls isLoggedIn={!!user} isAdmin={!!user?.isAdmin} idUrl={idUrl} />
 
           {user ? (
             <UserMenu user={user} />

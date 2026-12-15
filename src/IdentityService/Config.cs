@@ -21,7 +21,20 @@ public static class Config
     public static IEnumerable<Client> Clients(IConfiguration config)
     {
         var clientSecret = config["IdentityServer:ClientSecret"] ?? "NotASecret";
-        var clientAppUrl = config["ClientAppUrl"] ?? "http://localhost:3000";
+        var clientAppUrls = (config["ClientAppUrl"] ?? "http://localhost:3000")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var redirectUris = clientAppUrls
+            .Append("http://localhost:3000")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(u => $"{u.TrimEnd('/')}/api/auth/oauth2/callback/duende")
+            .ToArray();
+
+        var postLogoutUris = clientAppUrls
+            .Append("http://localhost:3000")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(u => u.TrimEnd('/'))
+            .ToArray();
 
         return
         [
@@ -39,12 +52,8 @@ public static class Config
                 ClientName = "APEXBID Web Client",
                 ClientSecrets = { new Secret(clientSecret.Sha256()) },
                 AllowedGrantTypes = GrantTypes.Code,
-                RedirectUris =
-                {
-                    $"{clientAppUrl}/api/auth/oauth2/callback/duende",
-                    "http://localhost:3000/api/auth/oauth2/callback/duende"
-                },
-                PostLogoutRedirectUris = { clientAppUrl, "http://localhost:3000" },
+                RedirectUris = redirectUris,
+                PostLogoutRedirectUris = postLogoutUris,
                 AllowedScopes = { "openid", "profile", "email", "roles", "auctionApp" },
                 AllowOfflineAccess = true,
                 AccessTokenLifetime = 3600 * 24 * 30

@@ -15,7 +15,10 @@ public class Index(UserManager<ApplicationUser> userManager, IConfiguration conf
     [BindProperty] public InputModel Input { get; set; } = null!;
     [BindProperty] public bool RegisterSuccess { get; set; }
 
-    public string ClientAppUrl => config["ClientAppUrl"] ?? "http://localhost:3000";
+    public string ClientAppUrl =>
+        (config["ClientAppUrl"] ?? "http://localhost:3000")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .FirstOrDefault() ?? "http://localhost:3000";
 
     public IActionResult OnGet(string? returnUrl)
     {

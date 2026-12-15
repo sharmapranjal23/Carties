@@ -1,19 +1,13 @@
-using System.Reflection;
-using Duende.IdentityServer.Licensing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IdentityService.Pages;
 
 [AllowAnonymous]
-public class Index : PageModel
+public class Index(IConfiguration config) : PageModel
 {
-    public Index(LicenseInformation? license = null) => License = license;
-
-    public string Version => typeof(Duende.IdentityServer.Hosting.IdentityServerMiddleware).Assembly
-                                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-                                 ?.InformationalVersion.Split('+').First()
-                             ?? "unavailable";
-
-    public LicenseInformation? License { get; }
+    public string ClientAppUrl =>
+        (config["ClientAppUrl"] ?? "http://localhost:3000")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .FirstOrDefault() ?? "http://localhost:3000";
 }

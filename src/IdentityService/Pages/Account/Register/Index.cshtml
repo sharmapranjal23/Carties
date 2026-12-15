@@ -52,8 +52,15 @@
                 @if (Model.RegisterSuccess)
                 {
                     <div class="alert alert-success mt-4 bg-success bg-opacity-10 border-success text-light">
-                        <strong>Account created.</strong>
-                        <a class="apex-link d-block mt-1" href="@Model.ClientAppUrl">Return to APEXBID to sign in &rarr;</a>
+                        <strong>Account created successfully.</strong>
+                        @if (!string.IsNullOrEmpty(Model.Input.ReturnUrl))
+                        {
+                            <a class="apex-link d-block mt-1" asp-page="../Login/Index" asp-route-returnUrl="@Model.Input.ReturnUrl">Continue to sign in &rarr;</a>
+                        }
+                        else
+                        {
+                            <a class="apex-link d-block mt-1" href="@Model.ClientAppUrl">Return to APEXBID to sign in &rarr;</a>
+                        }
                     </div>
                 }
             </div>

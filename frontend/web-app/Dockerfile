@@ -1,4 +1,4 @@
-﻿# ============================================
+# ============================================
 # Stage 1: Dependencies Installation Stage
 # ============================================
 
@@ -45,6 +45,10 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
 ENV NODE_ENV=production
+
+# Allow build-time override of public URLs (overrides .env.production when passed via build.args)
+ARG NEXT_PUBLIC_BASE_API
+ARG NEXT_PUBLIC_ID_URL
 
 # Next.js collects completely anonymous telemetry data about general usage.
 # Learn more here: https://nextjs.org/telemetry
